@@ -1,0 +1,126 @@
+{
+  "sha256": "bf095ef08ca58ad411415020286484e12a36a122fe1c8d998926f0e6af66934e",
+  "ported_sha256": "47e8e30fe6e7f5193ae9a67345bafb8e6f529575902e379c7a4514511a87a859",
+  "edits": [
+    [
+      937363,
+      "window.live2dPromise",
+      "(window.live2dPromise??Promise.resolve([false,false]))"
+    ],
+    [
+      1032015,
+      "",
+      "\n    if (t === \"\" && !i && r === \"center\" && Wt(e, \"next\")) {\n        const target = \"fig-center-off\";\n        K.removeAnimationSettingsByTargetOff(target);\n        K.updateAnimationSettings({ target, key: \"exitDuration\", value: 0 });\n    }\n    "
+    ],
+    [
+      1058547,
+      "e){const t=wo(R.styleObjects.get(e)??{classNameStyles:{},others:\"\"}),r=Po().replacedUIlable,n=(o,a)=>{var l;const s=(r==null?void 0:r[o])??o;return Object.keys(t.value.classNameStyles).includes(s)?tc(((l=t.value.classNameStyles)==null?void 0:l[s])??\"\"):a};return WSe(()=>{t.value=R.styleObjects.get(e)??{classNameStyles:{},others:\"\"}}),n}",
+      "section) {\n    const style = wo(R.styleObjects.get(section) ?? { classNameStyles: {}, others: \"\" });\n    const replacements = Po().replacedUIlable;\n    WSe(() => {\n        style.value = R.styleObjects.get(section) ?? { classNameStyles: {}, others: \"\" };\n    });\n    return (label, fallback) => {\n        // A screen can add independent state styles to its base style.\n        const labels = (replacements?.[label] ?? label).split(\"+\");\n        const styles = style.value.classNameStyles;\n        if (!labels.every(name => Object.hasOwn(styles, name))) return fallback;\n        return tc(labels.map(name => styles[name]).join(\"\\n\"));\n    };\n}\n"
+    ],
+    [
+      1071418,
+      "n(),",
+      "\n    if (R.sceneManager.lockSceneWrite) return;\n    n();\n    "
+    ],
+    [
+      1071475,
+      ",I5(s)",
+      ";\n    I5(s);\n"
+    ],
+    [
+      1146231,
+      "=(e,t=!0)=>{var o;const r=ke.dispatch,n=",
+      " = (index) => {\n    const backlog = "
+    ],
+    [
+      1146300,
+      "[e];J.debug(\"读取的backlog数据\",n),t&&ia(n.saveScene.sceneUrl).then(a=>{R.sceneManager.sceneData.currentScene=Co(a,n.saveScene.sceneName,n.saveScene.sceneUrl),R.sceneManager.settledScenes.add(R.sceneManager.sceneData.currentScene.sceneUrl)}),R.sceneManager.sceneData.currentSentenceId=n.saveScene.currentSentenceId,R.sceneManager.sceneData.sceneStack=Et(n.saveScene.sceneStack),R.sceneManager.sceneData.currentLocals=Et(n.saveScene.currentLocals??{}),pO();for(let a=R.backlogManager.getBacklog().length-1;a>e;a--)R.backlogManager.getBacklog().pop();",
+      ";\n    const entry = backlog[index];\n    if (!entry) return;\n\n    return restoreSceneSnapshot(entry.saveScene, entry.currentStageState, stage => {\n        backlog.splice(index + 1);\n        "
+    ],
+    [
+      1146878,
+      "=!0;const i=Et(n.currentStageState);i.isRead=!0,",
+      " = true;\n        "
+    ],
+    [
+      1146957,
+      "i),S8(),r(bt({component:\"showBacklog\",visibility:!1})),r(bt({component:\"showTextBox\",visibility:!0})),(o=R.gameplay.pixiStage)==null||o.requestRender()",
+      "stage);\n        S8();\n        ke.dispatch(bt({ component: \"showBacklog\", visibility: false }));\n        ke.dispatch(bt({ component: \"showTextBox\", visibility: true }));\n        R.gameplay.pixiStage?.requestRender();\n    }, \"回想场景加载失败\");\n"
+    ],
+    [
+      1147640,
+      "yO(e){if(!e){J.info(\"暂无存档\");return}const t=e;",
+      "restoreSceneSnapshot(snapshot, savedStage, restoreView, errorMessage) {\n    const manager = R.sceneManager;\n    if (manager.lockSceneWrite) return;\n\n    const { sceneUrl, sceneName, currentSentenceId, sceneStack, currentLocals } = snapshot;\n    manager.lockSceneWrite = true;\n    const operation = ia(sceneUrl).then(source => {\n        if (manager.sceneWritePromise !== operation) return;\n        const scene = Co(source, sceneName, sceneUrl);\n        const stack = Et(sceneStack);\n        const locals = Et(currentLocals ?? {});\n        const stage = Et(savedStage);\n        // Existing saves point to the statement after the displayed caption.\n        const caption = scene.sentenceList[currentSentenceId - 1];\n        if (caption?.command === tt.say && $e(caption, \"stageFigure\") === \"none\") {\n            stage.figName = \"\";\n            stage.figureAssociatedAnimation = stage.figureAssociatedAnimation.filter(item => item.targetId !== \"fig-center\");\n            stage.effects = stage.effects.filter(effect => effect.target !== \"fig-center\");\n            stage.animationSettings = stage.animationSettings.filter(setting =>\n                setting.target !== \"fig-center\" && setting.target !== \"fig-center-off\");\n            stage.animationSettings.push({ target: \"fig-center-off\", exitDuration: 0 });\n        }\n        stage.isRead = true;\n\n        // Publish the scene and snapshot together, before restoring clickable choices.\n        "
+    ],
+    [
+      1147719,
+      ",ia(t.sceneData.sceneUrl).then(o=>{R.sceneManager.sceneData.currentScene=Co(o,t.sceneData.sceneName,t.sceneData.sceneUrl),R.sceneM",
+      ";\n        pO();\n        Object.assign(manager.sceneData, {\n            currentScene: scene,\n            currentSentenceId,\n            sceneStack: stack,\n            currentLocals: locals,\n        });\n        m"
+    ],
+    [
+      1147874,
+      "R.sceneManager.sceneData.currentScene.sceneUrl)}),R.sceneManager.sceneData.currentSentenceId=t.sceneData.currentSentenceId,R.sceneManager.sceneData.sceneStack=Et(t.sceneData.sceneStack),R.sceneManager.sceneData.currentLocals=Et(t.sceneData.currentLocals??{}),pO();const r=t.backlog;",
+      "sceneUrl);\n        restoreView(stage);\n    }).catch(error => {\n        J.error(errorMessage, error);\n    }).finally(() => {\n        if (!manager.sceneWritePromise || manager.sceneWritePromise === operation) {\n            manager.sceneWritePromise = null;\n            manager.lockSceneWrite = false;\n        }\n    });\n    manager.sceneWritePromise = operation;\n    return operation;\n}\n\nfunction yO(save) {\n    if (!save) {\n        J.info(\"暂无存档\");\n        return;\n    }\n    return restoreSceneSnapshot(save.sceneData, save.nowStageState, stage => {\n        const backlog = "
+    ],
+    [
+      1148185,
+      ".splice(0,R.backlogManager.getBacklog().length);for(const o of r)R.backlogManager.getBacklog().push(o);const n=Et(t.nowStageState);n.isRead=!0;const i=ke.dispatch;",
+      ";\n        backlog.splice(0, backlog.length, ...save.backlog);\n        "
+    ],
+    [
+      1148379,
+      "n),S8(!0),i(bt({component:\"showTitle\",visibility:!1})),i(bt({component:\"showMenuPanel\",visibility:!1})),nf(n.bgName,0)}",
+      "stage);\n        S8(true);\n        ke.dispatch(bt({ component: \"showTitle\", visibility: false }));\n        ke.dispatch(bt({ component: \"showMenuPanel\", visibility: false }));\n        nf(stage.bgName, 0);\n    }, \"读取存档失败\");\n}\n"
+    ],
+    [
+      1156264,
+      ",xO=e=>{var n;let t=Z_e",
+      ";\nfunction applyCaptionFigure(sentence) {\n    const value = $e(sentence, \"stageFigure\");\n    if (!value) return;\n\n    const [base, blink, mouthHalf, mouthOpen] = value.split(\",\");\n    const current = K.getCalculationStageState().figName;\n    if (base === \"none\" ? current === \"\" : current === En(base, Pr.figure)) return;\n    const args = [];\n    if (blink) args.push(`-eyesOpen=${base}`, `-eyesClose=${blink}`);\n    if (mouthHalf && mouthOpen) {\n        args.push(`-mouthClose=${base}`, `-mouthHalfOpen=${mouthHalf}`, `-mouthOpen=${mouthOpen}`);\n    }\n    if (args.length) args.push(\"-animationFlag=on\");\n    const script = [`changeFigure:${base}`, ...args, \"-next\"].join(\" \") + \";\";\n    const [figure] = jp.parse(script, sentence.sceneName, \"\").sentenceList;\n    R.gameplay.performController.arrangeNewPerform(Q$(figure), figure);\n}\nconst xO=e=>{var n;let t=Z_e;if(e.command===tt.say)applyCaptionFigure(e)"
+    ],
+    [
+      1190225,
+      "",
+      "||\n        K.getCalculationStageState().animationSettings.some(setting =>\n            setting.target === e.key + \"-off\" && setting.exitDuration === 0)"
+    ],
+    [
+      1411936,
+      "",
+      "\"data-inspect-picture\":!t.showTitle&&!t.showMenuPanel&&!t.showBacklog&&!t.showFlowchart&&!t.showExtra&&!t.showGlobalDialog&&!t.showPanicOverlay&&!t.showMangaReader,"
+    ],
+    [
+      1459233,
+      "(D.muted=!0,D.play().then(()=>{Y||(O(!0),T(!1))}))).catch(()=>{",
+      "{"
+    ],
+    [
+      1460522,
+      "const D=p.current;if(D&&D.muted){D.muted=!1,O(!1);return}",
+      "m.current=!0,g.current=!1;"
+    ],
+    [
+      1460888,
+      "",
+      "Click:ge,on"
+    ],
+    [
+      1461166,
+      "浏览器限制自动播放，点击一次即可",
+      "点击"
+    ],
+    [
+      1461297,
+      "P&&E.jsx(\"div\",{className:ya.openingLoop_mutedHint,children:\"浏览器限制自动播放：片头已静音播放，点击任意处开启声音\"}),!w&&!P&&",
+      ""
+    ],
+    [
+      1461443,
+      "",
+      ",onClick:(D)=>{D.stopPropagation();ge();}"
+    ],
+    [
+      1576357,
+      "",
+      "\ndocument.addEventListener(\"webgal:inspect-picture\", dO);\n"
+    ]
+  ]
+}

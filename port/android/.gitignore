@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+app/src/main/assets/webgal/
+*.apk
+*.aab
+*.iml
+.idea/
+.DS_Store

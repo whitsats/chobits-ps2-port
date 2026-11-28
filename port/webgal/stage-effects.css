@@ -1,0 +1,285 @@
+/* Phase 2 PS2 Visual & Presentation Effects Layer
+ * Non-blocking (pointer-events: none) overlays anchored inside #root:
+ * - Comic emotion sprite (11 2b 0..18) pinned near miniAvatar
+ * - MiniAvatar CSS motion classes (11 2b >= 19)
+ * - 12 environmental effects canvas/filter layer (11 30 0..11)
+ * - Transient black/white screen fade pulse (11 29)
+ * - Camera zoom/shake/pan/hop/walk & RGB tint (11 3a, 11 2a 4/6/9)
+ */
+
+#chobits-tint-layer,
+#chobits-env-layer,
+#chobits-fade-layer,
+#chobits-face-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#chobits-tint-layer {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 220ms ease, background-color 220ms ease;
+  mix-blend-mode: multiply;
+}
+
+#chobits-env-layer {
+  z-index: 4;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+#chobits-env-layer.is-active {
+  opacity: 1;
+}
+
+#chobits-env-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* env 6: DWNBAR dramatic letterbox vignette */
+#chobits-env-layer.env-dwnbar::before,
+#chobits-env-layer.env-dwnbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11.5%;
+  background: linear-gradient(to bottom, rgba(6, 8, 16, 0.92), rgba(6, 8, 16, 0.72));
+}
+
+#chobits-env-layer.env-dwnbar::before {
+  top: 0;
+}
+
+#chobits-env-layer.env-dwnbar::after {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(6, 8, 16, 0.92), rgba(6, 8, 16, 0.72));
+}
+
+/* env 4: NOISE CRT scanline shimmer */
+#chobits-env-layer.env-noise::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.06) 0px,
+    rgba(255, 255, 255, 0.06) 2px,
+    rgba(0, 0, 0, 0.1) 2px,
+    rgba(0, 0, 0, 0.1) 5px
+  );
+  animation: chobitsNoiseScan 180ms steps(2) infinite;
+}
+
+#chobits-fade-layer {
+  z-index: 9;
+  opacity: 0;
+  background: #000;
+}
+
+#chobits-fade-layer.fade-black {
+  background: #04050a;
+  animation: chobitsFadePulse 440ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+#chobits-fade-layer.fade-white {
+  background: #fff;
+  animation: chobitsFadePulse 420ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.chobits-face-ef-sprite {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: auto;
+  object-fit: contain;
+  transform-origin: center center;
+  filter: drop-shadow(0 3px 6px rgba(10, 14, 28, 0.45));
+  animation: chobitsFacePop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 30;
+}
+
+/* MiniAvatar 11 2b >= 19 animations */
+.chobits-mini-bounce {
+  animation: chobitsMiniBounce 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chobits-mini-shake {
+  animation: chobitsMiniShake 380ms ease-in-out;
+}
+
+.chobits-mini-nod {
+  animation: chobitsMiniNod 360ms ease-in-out;
+}
+
+.chobits-mini-slump {
+  animation: chobitsMiniSlump 480ms ease-out;
+}
+
+.chobits-mini-pop {
+  animation: chobitsMiniPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Camera target wrapper / stage animations */
+.chobits-cam-stage {
+  transition: transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transform-origin: center center;
+}
+
+.chobits-cam-surprise {
+  animation: chobitsCamSurprise 360ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.chobits-cam-shake-light {
+  animation: chobitsCamShakeLight 380ms ease-out;
+}
+
+.chobits-cam-shake-heavy {
+  animation: chobitsCamShakeHeavy 480ms ease-out;
+}
+
+.chobits-cam-hop {
+  animation: chobitsCamHop 420ms ease-in-out;
+}
+
+.chobits-cam-walk {
+  animation: chobitsCamWalk 760ms ease-in-out;
+}
+
+.chobits-cam-pan {
+  animation: chobitsCamPan 680ms ease-in-out;
+}
+
+.chobits-cam-rumble {
+  animation: chobitsCamRumble 240ms ease-out;
+}
+
+/* Suspend overlays cleanly in custom UI scenes, videos, or title */
+html.wake-active #chobits-env-layer,
+html.wake-active #chobits-fade-layer,
+html.wake-active #chobits-tint-layer,
+html.wake-active #chobits-face-fx-layer,
+html.room-hub-active #chobits-env-layer,
+html.room-hub-active #chobits-fade-layer,
+html.room-hub-active #chobits-tint-layer,
+html.room-hub-active #chobits-face-fx-layer,
+html.map-screen-active #chobits-env-layer,
+html.map-screen-active #chobits-fade-layer,
+html.map-screen-active #chobits-tint-layer,
+html.map-screen-active #chobits-face-fx-layer,
+html.shop-screen-active #chobits-env-layer,
+html.shop-screen-active #chobits-fade-layer,
+html.shop-screen-active #chobits-tint-layer,
+html.shop-screen-active #chobits-face-fx-layer,
+html.slot-machine-active #chobits-env-layer,
+html.slot-machine-active #chobits-fade-layer,
+html.slot-machine-active #chobits-tint-layer,
+html.slot-machine-active #chobits-face-fx-layer,
+html.chobits-video-active #chobits-env-layer,
+html.chobits-video-active #chobits-fade-layer,
+html.chobits-video-active #chobits-tint-layer,
+html.chobits-video-active #chobits-face-fx-layer {
+  display: none !important;
+}
+
+@keyframes chobitsNoiseScan {
+  0% { transform: translateY(0px); opacity: 0.45; }
+  50% { transform: translateY(2px); opacity: 0.65; }
+  100% { transform: translateY(-1px); opacity: 0.5; }
+}
+
+@keyframes chobitsFadePulse {
+  0% { opacity: 0; }
+  22% { opacity: 0.88; }
+  55% { opacity: 0.88; }
+  100% { opacity: 0; }
+}
+
+@keyframes chobitsFacePop {
+  0% { opacity: 0; transform: scale(0.65) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes chobitsMiniBounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-14px) scale(1.04); }
+  68% { transform: translateY(-4px); }
+}
+
+@keyframes chobitsMiniShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-7px); }
+  80% { transform: translateX(6px); }
+}
+
+@keyframes chobitsMiniNod {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(10px); }
+}
+
+@keyframes chobitsMiniSlump {
+  0% { transform: translateY(0); }
+  55% { transform: translateY(12px) scaleY(0.96); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes chobitsMiniPop {
+  0% { transform: scale(0.88); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes chobitsCamSurprise {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.06) translateY(-6px); }
+  100% { transform: scale(1); }
+}
+
+@keyframes chobitsCamShakeLight {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-10px, 6px, 0); }
+  40% { transform: translate3d(9px, -6px, 0); }
+  60% { transform: translate3d(-6px, 4px, 0); }
+  80% { transform: translate3d(5px, -3px, 0); }
+}
+
+@keyframes chobitsCamShakeHeavy {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-18px, 12px, 0); }
+  30% { transform: translate3d(16px, -12px, 0); }
+  45% { transform: translate3d(-14px, 9px, 0); }
+  60% { transform: translate3d(12px, -8px, 0); }
+  75% { transform: translate3d(-7px, 5px, 0); }
+}
+
+@keyframes chobitsCamHop {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-16px); }
+  70% { transform: translateY(4px); }
+}
+
+@keyframes chobitsCamWalk {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-8px, -7px, 0); }
+  50% { transform: translate3d(0, 2px, 0); }
+  75% { transform: translate3d(8px, -7px, 0); }
+}
+
+@keyframes chobitsCamPan {
+  0% { transform: translateX(-18px); }
+  50% { transform: translateX(18px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes chobitsCamRumble {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 3px, 0); }
+  40% { transform: translate3d(4px, -3px, 0); }
+  60% { transform: translate3d(-3px, -2px, 0); }
+  80% { transform: translate3d(3px, 2px, 0); }
+}

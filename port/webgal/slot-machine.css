@@ -1,0 +1,421 @@
+/* PS2 (SLPM-65255) Weekly Schedule & 7-Reel Slot Machine translucent glass overlay */
+
+#slot-machine-layer {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: #1f2e4e;
+}
+
+html.slot-machine-active #slot-machine-layer {
+  display: block;
+  pointer-events: auto;
+}
+
+.slot-stage {
+  position: absolute;
+  left: 320px;
+  top: 0;
+  width: 1920px;
+  height: 1440px;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 34, 68, 0.24) 0%,
+    rgba(32, 40, 74, 0.34) 70%,
+    rgba(18, 22, 46, 0.48) 100%
+  );
+}
+
+/* Standing twilight Chi visible through translucent calendar board like 60A2E01A.01.png */
+.slot-chi-bg {
+  position: absolute;
+  right: 84px;
+  bottom: 80px;
+  height: 1120px;
+  width: auto;
+  object-fit: contain;
+  opacity: 0.9;
+  filter: drop-shadow(-14px 16px 28px rgba(32, 18, 10, 0.42)) sepia(0.14) saturate(1.06);
+  pointer-events: none;
+}
+
+/* Top-right Date & Sunset Sun pill */
+.slot-date-capsule {
+  position: absolute;
+  top: 28px;
+  right: 32px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 8px 18px 8px 26px;
+  min-width: 390px;
+  min-height: 76px;
+  border-radius: 999px;
+  background:
+    right 18px center / 92px 62px no-repeat url('./game/ui/weather_1.png'),
+    linear-gradient(180deg, rgba(255, 236, 218, 0.94), rgba(226, 186, 178, 0.88));
+  border: 3px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 24px rgba(18, 22, 48, 0.34);
+  font-size: 30px;
+  font-weight: 800;
+  color: #32243a;
+}
+
+.slot-date-capsule__text {
+  padding-right: 102px;
+}
+
+/* Main metallic frosted blue-silver PS2 Weekly Schedule frame */
+.slot-panel {
+  position: relative;
+  z-index: 4;
+  width: 1710px;
+  margin: 158px auto 0;
+  padding: 28px 34px 32px;
+  border-radius: 34px;
+  background: linear-gradient(
+    180deg,
+    rgba(232, 240, 254, 0.8) 0%,
+    rgba(198, 216, 242, 0.72) 55%,
+    rgba(168, 192, 228, 0.78) 100%
+  );
+  border: 4px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -4px 12px rgba(96, 128, 184, 0.35),
+    0 24px 64px rgba(12, 22, 54, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+.slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+  padding: 4px 12px 14px;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.72);
+}
+
+.slot-head__left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.slot-title-sprite {
+  height: 54px;
+  width: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 6px rgba(42, 52, 92, 0.35));
+}
+
+.slot-range-badge {
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(226, 236, 252, 0.88));
+  border: 2px solid rgba(114, 146, 202, 0.65);
+  font-size: 32px;
+  font-weight: 800;
+  color: #283c6b;
+  letter-spacing: 1px;
+}
+
+.slot-head__badges {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.slot-stat-chip {
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(34, 62, 120, 0.82);
+  border: 2px solid rgba(232, 242, 255, 0.85);
+  color: #f6faff;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.slot-stat-chip.is-bonus {
+  background: linear-gradient(180deg, rgba(208, 76, 134, 0.9), rgba(154, 46, 94, 0.92));
+  border-color: rgba(255, 224, 240, 0.94);
+}
+
+/* 7-column Mon..Sun reel grid */
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.slot-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 10px 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(246, 250, 255, 0.82), rgba(212, 226, 248, 0.72));
+  border: 3px solid rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.92), 0 6px 14px rgba(32, 48, 90, 0.16);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.slot-col.is-active {
+  border-color: #ff6fa8;
+  background: linear-gradient(180deg, rgba(255, 246, 250, 0.95), rgba(244, 220, 238, 0.9));
+  box-shadow:
+    0 0 0 4px rgba(255, 132, 184, 0.35),
+    0 12px 26px rgba(176, 62, 114, 0.28);
+  transform: translateY(-4px);
+}
+
+.slot-col.is-done,
+.slot-col.stopped {
+  border-color: rgba(102, 152, 228, 0.9);
+}
+
+.slot-col.slot-reel--streak {
+  border-color: #f46ea8;
+  background: linear-gradient(180deg, rgba(255, 240, 248, 0.94), rgba(250, 214, 234, 0.9));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 3px rgba(244, 110, 168, 0.36),
+    0 10px 24px rgba(188, 56, 116, 0.28);
+}
+
+.slot-col__heart-btn {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  width: 72px;
+  height: 44px;
+  transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 6;
+}
+
+.slot-col__heart-btn[hidden] {
+  display: none !important;
+}
+
+.slot-col__heart {
+  display: block;
+  width: 68px;
+  height: 36px;
+  margin: 4px auto 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: heart-bob 0.8s ease-in-out infinite;
+  filter: drop-shadow(0 4px 8px rgba(180, 40, 100, 0.45));
+}
+
+@keyframes heart-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.slot-col__wday {
+  height: 36px;
+  width: auto;
+  image-rendering: pixelated;
+}
+
+.slot-col__date {
+  font-size: 26px;
+  font-weight: 800;
+  color: #2f436e;
+}
+
+.slot-col__card {
+  position: relative;
+  width: 190px;
+  height: 132px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 2px solid rgba(154, 182, 226, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.slot-col__card-img {
+  width: 156px;
+  height: 108px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.slot-col__card.is-spinning .slot-col__card-img {
+  animation: reel-flicker 0.16s linear infinite;
+}
+
+@keyframes reel-flicker {
+  0% { transform: translateY(-3px); }
+  50% { transform: translateY(3px); }
+  100% { transform: translateY(-3px); }
+}
+
+.slot-col__act {
+  font-size: 24px;
+  font-weight: 800;
+  color: #1f335c;
+  min-height: 34px;
+}
+
+.slot-col__chi {
+  width: 120px;
+  height: 70px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  opacity: 0.14;
+  filter: grayscale(0.85);
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.slot-col__chi.is-on {
+  opacity: 0.96;
+  filter: none;
+}
+
+/* Bottom Wing Dialogue Box + Sumomo Mini-Avatar + Action Controls */
+.slot-footer-bar {
+  position: absolute;
+  left: 88px;
+  right: 88px;
+  bottom: 42px;
+  z-index: 7;
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+}
+
+.slot-sumomo-wrap {
+  flex: none;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.96);
+  background: radial-gradient(circle at 40% 35%, rgba(242, 248, 255, 0.95), rgba(136, 178, 232, 0.88));
+  box-shadow: 0 14px 30px rgba(12, 24, 58, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.slot-sumomo-img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+}
+
+.slot-wing-box {
+  flex: 1;
+  min-height: 236px;
+  padding: 26px 34px;
+  border-radius: 34px;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 60, 122, 0.86) 0%,
+    rgba(42, 84, 158, 0.82) 55%,
+    rgba(22, 46, 98, 0.9) 100%
+  );
+  border: 4px solid rgba(226, 240, 255, 0.94);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 16px 38px rgba(8, 16, 42, 0.5);
+  backdrop-filter: blur(8px);
+  color: #f6faff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.slot-wing-box__prompt {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-shadow: 0 2px 6px rgba(6, 12, 28, 0.5);
+}
+
+.slot-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.slot-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.slot-btn {
+  min-width: 196px;
+  height: 76px;
+  padding: 0 32px;
+  border-radius: 999px;
+  border: 3px solid rgba(242, 248, 255, 0.95);
+  background: linear-gradient(180deg, rgba(244, 249, 255, 0.96), rgba(196, 218, 246, 0.92));
+  color: #1c3260;
+  font: inherit;
+  font-size: 30px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 8px 18px rgba(8, 16, 44, 0.34);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.slot-btn--primary {
+  background: linear-gradient(180deg, #ff9cc4 0%, #e65896 100%);
+  border-color: #fff2f8;
+  color: #fff;
+}
+
+.slot-btn:hover,
+.slot-btn:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  outline: none;
+}
+
+.slot-piggy-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(242, 248, 255, 0.95), rgba(194, 214, 244, 0.9));
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  color: #203258;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.slot-piggy-pill img {
+  width: 64px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}

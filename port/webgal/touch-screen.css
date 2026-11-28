@@ -1,0 +1,755 @@
+/* PS2 (SLPM-65255) native chrome overrides + Wake Exploration & Unified Room */
+
+/* Hide WebGAL utility dock and native chrome while active PS2 interactive screens are open */
+html.chobits-hide-textbox [class*="_main_12ncj_"],
+body.chobits-hide-textbox [class*="_main_12ncj_"] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.18s ease !important;
+}
+
+html.chobits-hide-textbox:not(.shop-dialog-active) #chooseContainer,
+html.chobits-hide-textbox:not(.shop-dialog-active) [class*="_TextBox_Container_"],
+html.chobits-hide-textbox:not(.shop-dialog-active) [class*="_TextBox_main_"],
+html.chobits-hide-textbox:not(.shop-dialog-active) [class*="_Choose_Main_"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Native dialogue scenes: PS2 frosted blue-silver metallic wing textbox & unclipped miniAvatar */
+html:not(.chobits-hide-textbox) [class*="_TextBox_main_p1zxt_"] {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 52, 108, 0.84) 0%,
+    rgba(36, 76, 146, 0.78) 54%,
+    rgba(19, 41, 88, 0.88) 100%
+  ) !important;
+  border: 3px solid rgba(214, 232, 255, 0.86) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 10px rgba(10, 24, 56, 0.45),
+    0 12px 32px rgba(7, 16, 40, 0.48) !important;
+  border-radius: 36px 26px 26px 36px !important;
+  backdrop-filter: blur(8px);
+}
+
+html:not(.chobits-hide-textbox) [class*="_miniAvatarContainer_p1zxt_"] {
+  left: -245px !important;
+  bottom: 12px !important;
+  width: 224px !important;
+  height: 224px !important;
+  border-radius: 50% !important;
+  border: 3px solid rgba(242, 248, 255, 0.92) !important;
+  background: radial-gradient(circle at 40% 35%, rgba(238, 246, 255, 0.95), rgba(132, 174, 232, 0.88)) !important;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.8),
+    0 10px 26px rgba(10, 22, 52, 0.5) !important;
+  overflow: hidden !important;
+}
+
+html:not(.chobits-hide-textbox) [class*="_miniAvatarImg_p1zxt_"] {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 4px 10px rgba(8, 20, 48, 0.35)) !important;
+}
+
+/* ---------- Overlay layer ---------- */
+
+#touch-screen-layer {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "资源圆体", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+#touch-screen-layer.wake {
+  display: block;
+  z-index: 16;
+  pointer-events: auto;
+  cursor: none;
+}
+
+#touch-screen-layer.room {
+  display: block;
+  z-index: 15;
+  pointer-events: auto;
+}
+
+.touch-plane {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ---------- Wake Exploration (L_S_01_0401_00) ---------- */
+
+.touch-wake-zone {
+  position: absolute;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  margin: 0;
+  pointer-events: auto;
+  cursor: none;
+  touch-action: manipulation;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.touch-wake-zone.is-hot {
+  background: radial-gradient(circle, rgba(255, 246, 205, 0.22) 0%, rgba(255, 226, 145, 0) 72%);
+}
+
+.touch-wake-zone:focus-visible {
+  outline: 2px solid rgba(255, 244, 198, 0.72);
+  outline-offset: 4px;
+}
+
+.touch-wake-orb {
+  position: fixed;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0;
+  transition: opacity 0.12s ease, transform 0.14s ease, filter 0.14s ease;
+  filter: drop-shadow(0 0 10px rgba(145, 210, 255, 0.85));
+}
+
+.touch-wake-orb.visible {
+  opacity: 0.96;
+}
+
+.touch-wake-orb.hot {
+  transform: translate(-50%, -50%) scale(1.18);
+  filter: drop-shadow(0 0 18px rgba(255, 224, 152, 0.96)) brightness(1.12);
+}
+
+.touch-pulse {
+  position: fixed;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 246, 210, 0.96);
+  box-shadow: 0 0 22px rgba(255, 224, 156, 0.9);
+  pointer-events: none;
+  z-index: 39;
+  animation: touch-ripple 0.42s ease-out forwards;
+}
+
+@keyframes touch-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+/* ---------- Unified PS2 Daily Room (D_room.txt) ---------- */
+
+.room-stage {
+  position: absolute;
+  left: 320px;
+  top: 0;
+  width: 1920px;
+  height: 1440px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.room-chi-wrap {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+  transition: left 0.28s ease, top 0.28s ease;
+}
+
+@keyframes room-chi-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.008); }
+}
+
+.room-chi-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: bottom center;
+  animation: room-chi-breathe 4.4s ease-in-out infinite;
+  filter: drop-shadow(0 16px 24px rgba(18, 22, 34, 0.38));
+  pointer-events: none;
+}
+
+.room-part {
+  position: absolute;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.room-part:hover,
+.room-part:focus-visible {
+  background: radial-gradient(circle, rgba(255, 245, 225, 0.26) 0%, rgba(255, 214, 232, 0.08) 65%, transparent 100%);
+  border-color: rgba(255, 240, 214, 0.72);
+  box-shadow: 0 0 22px rgba(255, 225, 196, 0.45);
+  outline: none;
+}
+
+.room-part__tip,
+.room-hotspot__tip {
+  position: absolute;
+  left: 50%;
+  top: -54px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(26, 54, 108, 0.92), rgba(16, 36, 78, 0.94));
+  border: 2px solid rgba(226, 240, 255, 0.9);
+  color: #f8fbff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.room-part:hover .room-part__tip,
+.room-part:focus-visible .room-part__tip,
+.room-hotspot:hover .room-hotspot__tip,
+.room-hotspot:focus-visible .room-hotspot__tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.room-emotion-bubble {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 25;
+  animation: emot-pop 0.85s ease-out forwards;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+@keyframes emot-pop {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+  20% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); }
+  75% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); }
+}
+
+/* Room furniture hotspots (subtle until hovered/focused, exact PS2 placement) */
+.room-hotspot {
+  position: absolute;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.005);
+  color: transparent;
+  font-size: 0;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  z-index: 5;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.room-hotspot--circle {
+  border-radius: 999px;
+}
+
+.room-hotspot:hover,
+.room-hotspot:focus-visible {
+  border-style: solid;
+  border-color: rgba(164, 232, 255, 0.92);
+  background: rgba(130, 206, 255, 0.16);
+  box-shadow: inset 0 0 18px rgba(180, 236, 255, 0.32), 0 0 22px rgba(120, 205, 255, 0.45);
+  outline: none;
+}
+
+/* Pan arrows along left/right edges of 4:3 stage */
+.room-pan-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 56px;
+  height: 82px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  background: linear-gradient(180deg, rgba(235, 245, 255, 0.72), rgba(188, 214, 248, 0.68));
+  color: #1c3162;
+  font-size: 32px;
+  font-weight: 800;
+  opacity: 0.84;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  backdrop-filter: blur(6px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 8px 20px rgba(12, 24, 58, 0.22);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.room-pan-btn--prev {
+  left: 334px;
+}
+
+.room-pan-btn--next {
+  right: 334px;
+}
+
+.room-pan-btn:hover,
+.room-pan-btn:focus-visible {
+  background: linear-gradient(180deg, #ffffff, #ffeef6);
+  border-color: #e272a4;
+  color: #9e2758;
+  opacity: 1;
+  transform: translateY(-50%) scale(1.06);
+  outline: none;
+}
+
+.room-pan-btn__label {
+  font-size: 21px;
+  letter-spacing: 0.4px;
+}
+
+/* ---------- Top-left native PS2 8-icon floating strip ---------- */
+
+.room-top-toolbar {
+  position: absolute;
+  top: 20px;
+  left: 344px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 18;
+  pointer-events: none;
+}
+
+.room-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.room-toolbar-dock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.room-icon-btn {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent center / contain no-repeat url('./game/ui/icon_back_0.png');
+  filter: drop-shadow(0 4px 10px rgba(12, 22, 48, 0.28));
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.room-icon-btn:hover,
+.room-icon-btn:focus-visible,
+.room-icon-btn.is-active {
+  background-image: url('./game/ui/icon_back_1.png');
+  transform: translateY(-2px) scale(1.06);
+  filter: drop-shadow(0 6px 14px rgba(18, 42, 92, 0.4));
+  outline: none;
+}
+
+.room-icon-btn__sprite {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.room-toolbar-help {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(242, 248, 255, 0.84), rgba(212, 228, 252, 0.78));
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  color: #1c3160;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 12px rgba(10, 20, 46, 0.18);
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+/* ---------- PS2 Pull-Down Menu Panel ---------- */
+
+.room-pdm-panel {
+  position: relative;
+  width: 640px;
+  max-height: 760px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(238, 245, 255, 0.96), rgba(204, 224, 250, 0.94));
+  border: 4px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    inset 0 -5px 0 rgba(234, 174, 198, 0.45),
+    0 18px 44px rgba(14, 28, 66, 0.44);
+  color: #1c2948;
+  overflow: hidden;
+  z-index: 19;
+  pointer-events: auto;
+}
+
+.room-pdm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: linear-gradient(180deg, rgba(162, 194, 242, 0.55), rgba(190, 214, 248, 0.35));
+  border-bottom: 2px solid rgba(255, 255, 255, 0.9);
+}
+
+.room-pdm-head__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  color: #162b5c;
+}
+
+.room-pdm-head__count {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 2px solid rgba(118, 158, 218, 0.72);
+  color: #1e4286;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.room-pdm-close {
+  border: 2px solid rgba(142, 174, 224, 0.8);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #203462;
+  font-size: 21px;
+  font-weight: 700;
+  padding: 6px 16px;
+  cursor: pointer;
+}
+
+.room-pdm-close:hover {
+  background: #ffffff;
+}
+
+.room-pdm-caption {
+  padding: 12px 20px 8px;
+  font-size: 21px;
+  line-height: 1.45;
+  color: #32466e;
+  border-bottom: 1px solid rgba(142, 174, 224, 0.35);
+}
+
+.room-pdm-body {
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.room-pdm-empty-notice {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 248, 252, 0.92);
+  border: 2px solid rgba(232, 162, 192, 0.65);
+  color: #6a2f52;
+  font-size: 21px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.room-pdm-section-label {
+  font-size: 19px;
+  font-weight: 800;
+  color: #365082;
+  margin-top: 6px;
+}
+
+.room-pdm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-pdm-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2px solid rgba(132, 168, 224, 0.8);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(226, 238, 255, 0.92));
+  color: #162a58;
+  font-size: 23px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.room-pdm-item:hover:not(:disabled),
+.room-pdm-item:focus-visible:not(:disabled) {
+  border-color: #d96498;
+  background: linear-gradient(180deg, #ffffff, #ffeef6);
+  transform: translateX(4px);
+  outline: none;
+}
+
+.room-pdm-item__badge {
+  flex-shrink: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+  background: #2556b0;
+  color: #ffffff;
+}
+
+.room-pdm-item.is-locked {
+  opacity: 0.62;
+  background: rgba(232, 238, 248, 0.68);
+  border-color: rgba(164, 184, 216, 0.55);
+  color: #4f6286;
+  cursor: default;
+}
+
+.room-pdm-item.is-locked .room-pdm-item__badge {
+  background: rgba(102, 122, 158, 0.25);
+  color: #4b5e82;
+}
+
+.room-schedule-hint {
+  height: 68px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(246, 250, 255, 0.94), rgba(206, 226, 252, 0.9));
+  border: 3px solid rgba(255, 255, 255, 0.96);
+  color: #1c3162;
+  font-size: 24px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 0 rgba(234, 174, 198, 0.35),
+    0 8px 20px rgba(10, 18, 42, 0.24);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.room-schedule-hint:hover,
+.room-schedule-hint:focus-visible {
+  background: linear-gradient(180deg, #ffffff, #ffeef6);
+  border-color: #e272a4;
+  color: #9e2758;
+  transform: translateY(-2px);
+  outline: none;
+}
+
+/* ---------- Top-right PS2 Date & Weather Ribbon ---------- */
+
+.room-date-capsule {
+  position: absolute;
+  top: 24px;
+  right: 320px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  height: 50px;
+  padding: 0 92px 0 34px;
+  border-radius: 999px 0 0 999px;
+  background:
+    left center / 100% 100% no-repeat url('./game/ui/date_pill.png'),
+    linear-gradient(90deg, rgba(226, 214, 248, 0.92) 0%, rgba(196, 214, 248, 0.82) 72%, rgba(196, 214, 248, 0) 100%);
+  border: 0;
+  box-shadow: 0 4px 16px rgba(18, 28, 62, 0.16);
+  color: #1f2848;
+  pointer-events: auto;
+}
+
+.room-date-capsule.tc-1 {
+  background:
+    left center / 100% 100% no-repeat url('./game/ui/date_pill.png'),
+    linear-gradient(90deg, rgba(255, 224, 198, 0.92) 0%, rgba(244, 196, 178, 0.78) 72%, rgba(244, 196, 178, 0) 100%);
+}
+
+.room-date-capsule.tc-2 {
+  background: linear-gradient(90deg, rgba(38, 52, 104, 0.92) 0%, rgba(24, 34, 74, 0.84) 76%, rgba(24, 34, 74, 0) 100%);
+  color: #f4f7ff;
+}
+
+.room-date-capsule__text {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.room-date-capsule.tc-2 .room-date-capsule__text {
+  text-shadow: 0 1px 3px rgba(8, 16, 38, 0.85);
+}
+
+.room-date-capsule__weather {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 10px rgba(12, 22, 52, 0.25));
+  pointer-events: none;
+}
+
+/* ---------- Bottom-right PS2 Piggy Bank Ribbon & Slim Action Pills ---------- */
+
+.room-bottom-right {
+  position: absolute;
+  right: 320px;
+  bottom: 24px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.room-piggy-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 290px;
+  height: 50px;
+  padding: 0 28px 0 88px;
+  border-radius: 999px 0 0 999px;
+  background:
+    left center / 100% 100% no-repeat url('./game/ui/money_pill.png'),
+    linear-gradient(90deg, rgba(188, 222, 252, 0.9) 0%, rgba(168, 210, 248, 0.78) 72%, rgba(168, 210, 248, 0) 100%);
+  border: 0;
+  box-shadow: 0 4px 14px rgba(14, 28, 60, 0.16);
+  color: #1c2c52;
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.room-piggy-pill__icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-54%);
+  width: 74px;
+  height: 54px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 6px rgba(14, 24, 48, 0.28));
+}
+
+.room-end-actions {
+  display: flex;
+  gap: 10px;
+  padding-right: 20px;
+}
+
+.room-action-pill {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.94);
+  background: linear-gradient(180deg, rgba(242, 248, 255, 0.9), rgba(202, 224, 250, 0.86));
+  color: #1c3162;
+  font-size: 21px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  backdrop-filter: blur(6px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 6px 16px rgba(10, 18, 42, 0.24);
+  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+
+.room-action-pill:hover,
+.room-action-pill:focus-visible {
+  transform: translateY(-2px);
+  border-color: #e272a4;
+  outline: none;
+}
+
+.room-action-pill--end {
+  background: linear-gradient(180deg, rgba(230, 114, 166, 0.92), rgba(182, 66, 118, 0.94));
+  border-color: rgba(255, 242, 248, 0.96);
+  color: #ffffff;
+}
+
+/* Legacy fallback submenus (in case an old save opens label:touch or label:icons) */
+.room-legacy-sub {
+  position: absolute;
+  left: 50%;
+  bottom: 42px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-radius: 26px;
+  background: rgba(22, 46, 98, 0.88);
+  border: 3px solid rgba(220, 236, 255, 0.9);
+  pointer-events: auto;
+}

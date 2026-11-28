@@ -1,0 +1,55 @@
+html.ending-still #textBoxMain,
+html.ending-credits-active #textBoxMain,
+html.ending-credits-active #chooseContainer {
+  visibility: hidden;
+}
+
+#ending-credits {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  color: #fff2df;
+  font-family: '思源宋体', 'Microsoft YaHei', sans-serif;
+}
+
+.ending-staff {
+  position: absolute;
+  inset: auto 0 110px;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 26px 0;
+  background: linear-gradient(90deg, transparent, #21141de8 25% 75%, transparent);
+}
+
+.ending-staff h2 { margin: 0; font-size: 40px; }
+
+.ending-names {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 158px;
+}
+
+.ending-names img { height: auto; width: auto; max-height: 110px; transform: scale(1.4); }
+
+#ending-credits button {
+  position: absolute;
+  right: 54px;
+  bottom: 110px;
+  min-height: 88px;
+  padding: 0 26px;
+  border: 2px solid #dfb9a5;
+  border-radius: 14px;
+  background: #38202e;
+  color: inherit;
+  font: 35px '思源宋体', 'Microsoft YaHei', sans-serif;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#ending-credits button:hover,
+#ending-credits button:focus-visible { background: #713b4d; }

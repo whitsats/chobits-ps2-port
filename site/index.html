@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PS2《人形电脑天使心》（ちょびっツ ～ちぃだけのヒト～，SLPM-65255）WebGAL 与 Android 移植工程：ELF 控制流与日程状态机、Real-ESRGAN 4x 超分与原版立绘合成、60fps RIFE 视频、SPU2 音序重建与移动端适配。">
+<title>人形电脑天使心｜PS2 → WebGAL 与安卓移植</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #faf9f5;
+  --card: #fffefb;
+  --ink: #272522;
+  --muted: #5f5a52;
+  --line: #ded7cc;
+  --accent: #275951;
+  --accent-dark: #1b403a;
+  --plum: #9c3f56;
+  --wash: #ebf1ee;
+  --serif: "Songti SC", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.85 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-dark); text-underline-offset: .22em; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, figure, dl, dd, table { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.35; }
+.wrap { width: min(100% - 48px, 1100px); margin-inline: auto; }
+.skip { position: absolute; left: 1rem; top: -5rem; padding: .5rem 1rem; background: var(--paper); }
+.skip:focus { top: 1rem; }
+
+/* 页眉 */
+.mast {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px 32px; padding: 26px 0 14px; border-bottom: 2px solid var(--accent);
+}
+.brand { font: 24px/1.2 var(--serif); color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.brand small { display: block; font: 12px/1.6 var(--sans); color: var(--accent); letter-spacing: .16em; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: .9rem; }
+nav a { color: var(--ink); text-decoration: none; }
+nav a:hover { color: var(--accent-dark); text-decoration: underline; }
+
+/* 首屏 */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 30px clamp(32px, 5vw, 68px);
+  align-items: start;
+  padding: 50px 0 44px;
+  border-bottom: 1px solid var(--line);
+}
+.eyebrow {
+  font-size: .78rem; letter-spacing: .2em; color: var(--plum);
+  text-transform: uppercase; margin-bottom: 16px; font-weight: 600;
+}
+h1 { font-size: clamp(2.4rem, 6.2vw, 4.1rem); line-height: 1.04; letter-spacing: -.025em; color: var(--ink); }
+h1 .jp {
+  display: block; margin-top: 12px; font-size: clamp(1rem, 2vw, 1.25rem);
+  letter-spacing: .08em; color: var(--muted); font-weight: 400;
+}
+.lead { max-width: 38em; margin-top: 20px; font-size: 1.03rem; }
+.lead b { color: var(--accent-dark); font-weight: 600; }
+.links { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 26px; }
+.button {
+  display: inline-block; padding: .52em 1.15em; background: var(--accent); color: #fff;
+  text-decoration: none; font-size: .93rem; border: 1px solid var(--accent);
+}
+.button:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+.button.ghost { background: transparent; color: var(--accent-dark); }
+.button.ghost:hover { background: var(--wash); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 22px; color: var(--muted); font-size: .82rem; }
+.meta span::before { content: "·"; margin-right: 8px; color: var(--line); }
+.meta span:first-child::before { content: ""; margin: 0; }
+
+.screen {
+  background: var(--card); padding: 9px; border: 1px solid var(--line);
+  box-shadow: 0 18px 40px -30px rgba(39, 37, 34, .45);
+}
+.screen img { width: 100%; border: 1px solid #272522; aspect-ratio: 16 / 9; object-fit: cover; }
+.screen.wide img { aspect-ratio: 844 / 390; object-fit: cover; }
+.screen.portrait img { aspect-ratio: auto; max-height: 430px; width: auto; margin-inline: auto; }
+.hero figure figcaption { margin-top: 8px; color: var(--muted); font-size: .8rem; }
+
+/* 通用区间 */
+.section { padding: 44px 0 46px; border-bottom: 1px solid var(--line); }
+.kicker { display: flex; align-items: baseline; gap: 14px; margin-bottom: 26px; flex-wrap: wrap; }
+.kicker .no { font: 13px/1 var(--mono); color: var(--plum); letter-spacing: .1em; padding-top: 4px; }
+.kicker h2 { font-size: clamp(1.45rem, 3vw, 1.85rem); }
+.kicker p { margin-left: auto; color: var(--muted); font-size: .86rem; text-align: right; }
+
+/* 概览与卡片 */
+.about { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, .85fr); gap: 28px 48px; align-items: start; }
+.about h3 { font-size: 1.18rem; margin-bottom: .55em; }
+.about p + p { margin-top: .85em; }
+.facts-card { background: var(--card); border: 1px solid var(--line); padding: 20px 22px; }
+.facts-card h3 {
+  font-size: .8rem; letter-spacing: .12em; color: var(--muted);
+  font-family: var(--sans); margin-bottom: 12px;
+}
+.facts-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 18px; font-size: .86rem; }
+.facts-card dt { color: var(--muted); white-space: nowrap; }
+.facts-card dd { margin: 0; }
+.pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 32px; }
+.pillar { border-top: 2px solid var(--accent); padding-top: 14px; }
+.pillar h3 { font-size: 1.03rem; }
+.pillar h3 span {
+  display: block; font: 11px/1.9 var(--mono); letter-spacing: .14em; color: var(--plum);
+}
+.pillar p { font-size: .9rem; color: var(--muted); margin-top: .45em; }
+.pillar p b { color: var(--ink); font-weight: 600; }
+
+/* 实机画廊 */
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.gallery figure { margin: 0; }
+.gallery .screen { padding: 8px; }
+.gallery figcaption { margin-top: 8px; color: var(--muted); font-size: .8rem; }
+.gallery figcaption b { display: block; color: var(--ink); font-weight: 600; font-size: .86rem; }
+.gallery-sub { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .9fr); gap: 22px; margin-top: 24px; align-items: start; }
+
+/* 技术记录 */
+.tech { display: grid; gap: 0; }
+.entry {
+  display: grid; grid-template-columns: 205px minmax(0, 1fr); gap: 20px 40px;
+  padding: 24px 0; border-top: 1px solid var(--line);
+}
+.entry:first-child { border-top: 0; padding-top: 4px; }
+.entry h3 { font-size: 1.08rem; }
+.entry h3 span {
+  display: block; font: 12px/1.8 var(--mono); color: var(--plum); letter-spacing: .1em; margin-bottom: 4px;
+}
+.entry p + p { margin-top: .65em; }
+.entry ul { margin: .5em 0 0; padding-left: 1.2em; }
+.entry li { margin: .25em 0; }
+.entry .facts { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12px; }
+.entry .facts span {
+  font-size: .76rem; border: 1px solid var(--line); background: var(--card);
+  padding: .15em .55em; color: var(--muted);
+}
+.src {
+  margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line);
+  font: 12px/1.9 var(--mono); color: var(--muted);
+}
+.src b { color: var(--ink); font-weight: 600; }
+
+/* 构建步骤 */
+.build-box { background: var(--wash); border: 1px solid var(--line); padding: 26px 28px; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-bottom: 20px; }
+.cols .step { font: 12px/1 var(--mono); color: var(--plum); letter-spacing: .12em; display: block; margin-bottom: 8px; }
+.cols p { font-size: .92rem; }
+pre.cmd {
+  margin: 14px 0 0; padding: 14px 16px; background: var(--card); border: 1px solid var(--line);
+  font: 13px/1.65 var(--mono); overflow-x: auto; color: var(--ink);
+}
+.note { border-left: 3px solid var(--accent); padding: 2px 0 2px 16px; color: var(--muted); font-size: .9rem; margin-top: 16px; }
+code { font: .86em/1.5 var(--mono); background: rgba(39,37,34,.06); padding: .12em .38em; }
+
+/* 验收状态 */
+.status { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 28px 44px; align-items: start; }
+.status h3 { font-size: 1.05rem; margin-bottom: .5em; }
+.status ul { margin: 0; padding-left: 1.2em; }
+.status li { margin: .35em 0; }
+.score { background: var(--card); border: 1px solid var(--line); padding: 22px 24px; }
+.score .big { font: 600 2rem/1.15 var(--serif); color: var(--accent-dark); margin-bottom: 6px; }
+.score dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 16px; margin-top: 14px; font-size: .86rem; }
+.score dt { color: var(--muted); white-space: nowrap; }
+
+/* 日志与页脚 */
+.log { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 24px; }
+.log dt { font: 600 13px/1.8 var(--mono); color: var(--accent-dark); }
+.log dd { margin: 0; }
+.foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 36px;
+  padding: 28px 0 46px; color: var(--muted); font-size: .86rem;
+}
+.foot p + p { margin-top: .5em; }
+.foot nav { display: flex; flex-direction: column; gap: 6px; min-width: 190px; }
+
+@media (max-width: 900px) {
+  .hero, .about, .status, .gallery-sub { grid-template-columns: 1fr; }
+  .pillars, .gallery, .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  .pillars, .gallery, .cols, .entry, .facts-card dl, .log { grid-template-columns: 1fr; }
+  .build-box { padding: 18px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="mast wrap">
+  <a class="brand" href="./">人形电脑天使心<small>CHOBITS · PS2 → WEBGAL &amp; ANDROID PORT</small></a>
+  <nav aria-label="站点导航">
+    <a href="#about">概览</a>
+    <a href="#shots">截图</a>
+    <a href="#tech">架构</a>
+    <a href="#build">构建</a>
+    <a href="#status">验收</a>
+    <a href="https://github.com/whitsats/chobits-ps2-port">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div>
+      <p class="eyebrow">PlayStation 2 (SLPM-65255) · 纯源码跨平台移植工程</p>
+      <h1>人形电脑天使心<span class="jp">ちょびっツ ～ちぃだけのヒト～ WebGAL / Android Port</span></h1>
+      <p class="lead">从日版 PS2 实体盘 <code>SLPM-65255</code> 的主程序字节码、TIM2 贴图、MPEG-2 影片与 SPU2 音源出发，配合 <a href="https://github.com/whitsats/chobits-ps2-zh">chobits-ps2-zh</a> 简体中文译文，完成向 <b>WebGAL 4.6.6</b> 网页端与 <b>Android 原生 WebView 外壳</b>的全流程移植。</p>
+      <div class="links">
+        <a class="button" href="https://github.com/whitsats/chobits-ps2-port/releases/latest">最新源码发布 v1.0.0</a>
+        <a class="button ghost" href="https://github.com/whitsats/chobits-ps2-port">查看源码仓库</a>
+        <a class="button ghost" href="https://whitsats.github.io/chobits-ps2-zh/">PS2 原机汉化版</a>
+      </div>
+      <div class="meta">
+        <span>ELF 控制流全反解</span>
+        <span>930 张 4× AI 超分贴图</span>
+        <span>67 段 60fps 视频与块解交织音频</span>
+        <span>安卓实机离线可玩</span>
+      </div>
+    </div>
+    <figure class="screen">
+      <img src="images/title.webp" alt="Chobits WebGAL 版 16:9 高清标题画面" width="1200" height="675">
+      <figcaption>16:9 高清标题画面（原盘插画 Real-ESRGAN 4× 超分 + 边缘柔化延展，集成原著漫画入口与片头回放）</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap section" id="about">
+    <div class="kicker">
+      <span class="no">01</span>
+      <h2>工程定位与边界</h2>
+      <p>纯源码与管线开源 · 对标 is-pure-port</p>
+    </div>
+    <div class="about">
+      <div>
+        <h3>把 PS2 养成 Avg 完整带到现代高清宽屏</h3>
+        <p>原版《ちょびっツ ～ちぃだけのヒト～》并非传统的文本文件视觉小说，全量剧本、指令、分支与数值逻辑均内联于主程序 <code>SLPM_652.55</code>，并在 328 天的日夜循环中穿插房间全景触摸、8 项行动栏、7 轴打工转轮、秋叶原地图外出与购买等独立互动环节。</p>
+        <p>本工程与 <a href="https://whitsats.github.io/is-pure-port/">whitsats/is-pure-port</a> 保持一致的分发约定：仓库只包含反汇编解码器、音画重构与超分管线、WebGAL 增量运行时挂钩、交互界面覆盖层、安卓 Kotlin 外壳源码、文档与离线单元测试；<b>不分发原盘 ISO、盘内提取的媒体资产、汉化文本库、漫画页图与编译产物</b>。所有运行包均需使用者基于合法持有的日版原盘与 <code>chobits-ps2-zh</code> 在本地生成。</p>
+      </div>
+      <aside class="facts-card">
+        <h3>工程关键指标</h3>
+        <dl>
+          <dt>原盘基准</dt><dd><code>SLPM-65255</code>（日版 DVD）</dd>
+          <dt>剧本与对话流</dt><dd>13,011 条源记录 / 12,979 行有效台词</dd>
+          <dt>高清视觉母版</dt><dd>930 张 4× 超分 PNG（CG 2048×1536）</dd>
+          <dt>立绘与小头像</dt><dd>283 项部件表合成 + 130 张对话头像</dd>
+          <dt>视频重构</dt><dd>67 段 RIFE 60fps MP4（OP/ED 支持 20:9）</dd>
+          <dt>音频还原</dt><dd>965 句对白 + 49 首 BGM + 184 组 SE</dd>
+          <dt>运行外壳</dt><dd>WebGAL 4.6.6 定制包 + Android（SDK 23–35）</dd>
+        </dl>
+      </aside>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar">
+        <h3><span>PIPELINE 01</span>ELF 状态机与日程编译器</h3>
+        <p>按字节码与跳转表完整拆解 <code>11 3b</code> / <code>11 3c</code> / <code>16 00</code> 指令，生成按日历推进的 <b>D_*</b> / <b>W_*</b> / <b>L_*</b> 场景网与 16 条结局路径。</p>
+      </div>
+      <div class="pillar">
+        <h3><span>PIPELINE 02</span>1:2 像素纠正与 SPU2 重建</h3>
+        <p>修正 PS2 640×240 非方形像素拉宽；解出视频私有流 <b>512 字节左右声道块交织</b>消除金属爆音，离线合成 IECS/SPU2 BGM 与 SE。</p>
+      </div>
+      <div class="pillar">
+        <h3><span>PIPELINE 03</span>原盘小游戏与移动端融合</h3>
+        <p>复刻开机逐像素触摸唤醒、三视角房间热区、7 轴转轮奖励、秋叶原地图商店，并在安卓端提供流式 ZIP 解压、横竖屏自适应与原著漫画阅读器。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="shots">
+    <div class="kicker">
+      <span class="no">02</span>
+      <h2>实机移植界面截图</h2>
+      <p>均截取自本地编译运行的 WebGAL 与移动端视口</p>
+    </div>
+    <div class="gallery">
+      <figure>
+        <div class="screen"><img src="images/dialogue.webp" alt="WebGAL 对话框、小头像与高清立绘界面" width="1200" height="675"></div>
+        <figcaption><b>高清剧情演出</b>4:3 原盘场景 16:9 模糊延展背景、<code>miniAvatar</code> 对话小头像、眨眼/说话口型与紧凑型底栏。</figcaption>
+      </figure>
+      <figure>
+        <div class="screen"><img src="images/room.webp" alt="房间全景视角与八项行动工具栏" width="1200" height="675"></div>
+        <figcaption><b>房间日常与热区互动</b>支持左右视野切换（厨房/客厅/窗边）、小唧触碰反馈、顶部 8 项工具栏及存钱罐数值 HUD。</figcaption>
+      </figure>
+      <figure>
+        <div class="screen"><img src="images/slot.webp" alt="每周日程规划 7 轴老虎机滚轮" width="1200" height="675"></div>
+        <figcaption><b>周计划 7 轴转轮</b>还原 Mon–Sun 依次停轮、连续同图/小唧奖励结算与 2 月强制考试日锁定逻辑。</figcaption>
+      </figure>
+      <figure>
+        <div class="screen"><img src="images/map.webp" alt="外出地图选区与地点图钉" width="1200" height="675"></div>
+        <figcaption><b>秋叶原外出地图</b>按 6 大岛区切分 26 处访问点位，联动商店购物扣款、时间消费与事件触发。</figcaption>
+      </figure>
+      <figure>
+        <div class="screen wide"><img src="images/mobile-wake.webp" alt="20:9 手机横屏触摸开机探索" width="844" height="390"></div>
+        <figcaption><b>手机端 20:9 触控适配</b>像素级 Alpha 蒙版命中判定与顶部探索热区，自动适配全面屏安全区边距。</figcaption>
+      </figure>
+    </div>
+    <div class="gallery-sub">
+      <figure>
+        <div class="screen portrait"><img src="images/manga.webp" alt="手机竖屏原著漫画离线阅读器" width="412" height="915"></div>
+        <figcaption><b>内置原著漫画阅读器（自动切竖屏）</b>标题页「原著漫画」触发安卓原生横竖屏桥接，阅读时自动切为舒适竖屏、精简底部页码栏并暂停背景音乐，退出时恢复游戏横屏。</figcaption>
+      </figure>
+      <div class="facts-card">
+        <h3>截图与交互覆盖说明</h3>
+        <p style="font-size:.9rem;color:var(--muted)">所有 WebGAL 扩展 UI（<code>chobits-ui</code>、<code>touch-screen</code>、<code>slot-machine</code>、<code>map-screen</code>、<code>room-hotspot</code>、<code>ending-credits</code>）均为纯原生 ES Module + CSS 叠加实现，通过 <code>interaction-runtime.js</code> 直接与引擎 Stage 状态、变量存储和存档恢复通道双向绑定，无需反复重编上游 TypeScript 源码即可快速迭代。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="tech">
+    <div class="kicker">
+      <span class="no">03</span>
+      <h2>核心移植架构与逆向笔记</h2>
+      <p>对应仓库内的模块化脚本与技术文档</p>
+    </div>
+    <div class="tech">
+      <article class="entry">
+        <h3><span>03.1 · 剧本与控制流</span>ELF 指令流解码与日历网构建</h3>
+        <div>
+          <p><code>tools/port/flow.py</code> 与 <code>simflow.py</code> 直接从 <code>SLPM_652.55</code> 中读取内联 Shift-JIS 剧本区与参数指令表，准确区分定长操作码（如 <code>11 31</code> 台词声明、<code>11 3b</code> 无条件跳转、<code>11 3c</code> 子程序调用）与变长条件指令（<code>11 3e</code>、<code>11 2a</code> 变体），解决旧版表项误判造成的场景切分错位。</p>
+          <p>除线性分支外，编译器完整还原了从 4 月 1 日至次年 2 月 22 日的 328 天日程状态机（<code>D_*</code> / <code>W_plan</code> / <code>D_out</code> / <code>D_room</code>），并接通 2 月 8 日与 22 日的 15 项成绩分支结局以及 11 月 14 日主线大结局。</p>
+          <div class="facts"><span>1,416 项跳转表</span><span>222 个日程入口</span><span>15 条数值结局 + 1 主线结局</span></div>
+          <p class="src"><b>源码</b>：tools/port/flow.py · tools/port/simflow.py · tools/port/compile.py · docs/weekly-system.md</p>
+        </div>
+      </article>
+
+      <article class="entry">
+        <h3><span>03.2 · 视觉与立绘</span>1:2 像素比修正与原版部件表合成</h3>
+        <div>
+          <p>PS2 GS 帧缓冲为 640×240 隔行/倍行输出，直接按 1:1 导出的贴图会导致人物横向拉伸至 8:3。管线统一执行纵向近邻加倍后再送入 Real-ESRGAN AnimeVideoV3 4× 超分，还原标准 4:3 画幅（CG 最高 2048×1536），同时为 16:9 与 20:9 舞台生成柔和边缘填充背景。</p>
+          <p>人物立绘由 <code>upchr.py</code> 读取主程序 <code>upchr_data</code>（<code>0x002dd5c0</code>，283 个 sprite）动态拼接身体、闭合眨眼帧与口型张合帧；结合说话人前置解析修复「旁白或无声台词期间口型误动」问题。</p>
+          <div class="facts"><span>930 张超分贴图</span><span>283 项立绘部件表</span><span>130 张对话小头像</span></div>
+          <p class="src"><b>源码</b>：tools/port/upchr.py · tools/port/portrait.py · tools/port/engine.py · tools/port/engine_hooks.js</p>
+        </div>
+      </article>
+
+      <article class="entry">
+        <h3><span>03.3 · 影片与音频</span>MPEG-PS 512B 块解交织与 SPU2 离线合成</h3>
+        <div>
+          <p>PS2 原盘 MPEG-PS 视频的立体声 LPCM 音轨位于私有流 <code>0xBD</code> 的 <code>A0 00 00</code> + <code>SShd</code>/<code>SSbd</code> 子包中。研究并修复两处关键缺陷：<b>不按单个 PES 包对齐 4 字节导致跨包奇偶错位</b>，以及 <b>Sony 512 字节左右声道块交织（Block Interleave）</b>导致的周期性金属爆音；全量 67 段影片经 RIFE 2× 插帧至 1440×1080 60fps（OP/ED 额外支持 2400×1080 20:9）。</p>
+          <p>音频流水线解析 <code>A000/A015..A017</code> 与 <code>vab_data</code> 硬件音色库，通过 SPU2 ADPCM 解码与 ADSR 包络离线合成 49 首原声 BGM 及 184 组界面音效，并利用 SPU2 block 结束标志精准切出 965 句单句语音对齐台词。</p>
+          <div class="facts"><span>67 段 60fps 影片</span><span>49 首 SPU2 BGM</span><span>184 组 SE / 965 句语音</span></div>
+          <p class="src"><b>源码</b>：tools/assets/extract.py · tools/port/bgm_synth.py · tools/port/se_synth.py · docs/assets-pipeline.md</p>
+        </div>
+      </article>
+
+      <article class="entry">
+        <h3><span>03.4 · 网页与安卓端</span>增量引擎补丁、流式解压与阅读器</h3>
+        <div>
+          <p><code>tools/port/engine.py</code> 对固定版本 IS WebGAL 4.6.6 运行束（SHA-256 校验）应用增量 AST 字节替换与 <code>engine_hooks.js</code> 挂钩，重命名打包模块名以绕过旧版 Service Worker 不可变缓存。</p>
+          <p>安卓原生外壳（<code>dev.chobits.webgal</code>）采用 <code>WebViewAssetLoader</code> 直接读取内部存储的 <code>files/game/</code>，内置 <code>ZIP_STORED</code> 零压缩资源包导入流程（自动校验目标空间与存储权限异常区分）、全屏手势返回优先级管理及横竖屏联动，配合 <code>tools/port/manga.py</code> 导入自备漫画实现随时切换阅读。</p>
+          <div class="facts"><span>ZIP_STORED 免压缩导入</span><span>横竖屏原生桥接</span><span>Playwright 自动化验收</span></div>
+          <p class="src"><b>源码</b>：port/android/MainActivity.kt · tools/port/pack_android.py · tools/port/manga.py · tools/port/browser-check.mjs</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" id="build">
+    <div class="kicker">
+      <span class="no">04</span>
+      <h2>复现与构建说明</h2>
+      <p>详见仓库 docs/构建与本地素材.md</p>
+    </div>
+    <div class="build-box">
+      <div class="cols">
+        <div>
+          <span class="step">STEP 01 · 准备源码与前置素材</span>
+          <p>克隆本仓库后，运行 <code>pytest tests/test_port_offline.py</code> 可立即验证纯粹解码、文本转义与算法逻辑。构建完整游戏时需自备日版原盘 ISO 与 <code>whitsats/chobits-ps2-zh</code> 的 <code>data/</code> 译文。</p>
+        </div>
+        <div>
+          <span class="step">STEP 02 · 编译引擎与游戏目录</span>
+          <p>从 <code>is-pure-port</code> 基线编出 WebGAL <code>dist/assets/</code> 并运行 <code>tools.port.engine</code> 打入 Chobits 增量钩子，随后调用 <code>tools.assets.extract</code> 与 <code>tools.port.compile</code> 生成 <code>port/webgal/game/</code>。</p>
+        </div>
+        <div>
+          <span class="step">STEP 03 · 桌面游玩或打包安卓</span>
+          <p>桌面端直接用本地 HTTP 服务打开 <code>port/webgal/</code>；移动端执行 <code>tools.port.pack_android --apk debug</code> 生成纯壳 APK 与离线 <code>chobits_game.zip</code> 通过 ADB 或系统文件选择器导入。</p>
+        </div>
+      </div>
+      <pre class="cmd"># 无需原盘即可运行的纯算法单元测试
+python -m pytest tests/test_port_offline.py
+
+# 有原盘 + chobits-ps2-zh data/ 后从头编译并启动本地服务
+python -X utf8 -B -m tools.assets.extract
+python -X utf8 -B -m tools.port.compile
+python -B -m http.server 4321 --bind 127.0.0.1 --directory port/webgal</pre>
+      <p class="note">所有编译参数、漫画导入命令、Service Worker 缓存策略与 Playwright 回归套件命令见仓库内的 <code>docs/构建与本地素材.md</code> 与 <code>docs/webgal-build-and-interaction.md</code>。</p>
+    </div>
+  </section>
+
+  <section class="wrap section" id="status">
+    <div class="kicker">
+      <span class="no">05</span>
+      <h2>当前验收范围与已知边界</h2>
+      <p>基于已运行的浏览器回归与实体机实测</p>
+    </div>
+    <div class="status">
+      <div>
+        <h3>已实测通过</h3>
+        <ul>
+          <li>开机冷启动 60fps OP 有声播放与单击跳过、片头回放及标题界面联动；无台词/旁白行说话口型自动静默。</li>
+          <li>开机逐像素触碰唤醒（6 次命中门槛）、房间三视角全景切换与 8 项工具栏、周日程 7 轴转轮（含 2 月考试锁定与奖金发放）。</li>
+          <li>秋叶原 6 岛区 26 点位外出地图、商店扣款购物、328 天日程跨越、15 项考试分支结局与 11 月 14 日主线大结局及制作人员名单。</li>
+          <li>Android 实体设备（<code>2509FPN0BC</code>）<code>Chobits_WebGAL_v1.0.0.apk</code> 安装、<code>2.37 GB</code> <code>chobits_game.zip</code> 解压导入、原著漫画竖屏阅读与返回键层叠退出。</li>
+        </ul>
+
+        <h3 style="margin-top:22px">边界与待扩展</h3>
+        <ul>
+          <li>本仓库与 Release 严格保持纯源码，不分发任何游戏本体资源、个人漫画文件或二进制 APK。</li>
+          <li>片头/片尾外文内嵌字幕与少数冷门 <code>11 2b</code> 画面叠加特效仍在按需打磨中。</li>
+        </ul>
+      </div>
+      <aside class="score">
+        <p class="big">v1.0.0 基线已封版</p>
+        <p style="color:var(--muted);font-size:.86rem">完整移植管线、WebGAL 运行壳与安卓离线端已就绪</p>
+        <dl>
+          <dt>纯算法单测</dt><dd><code>pytest tests/test_port_offline.py</code> 全通过</dd>
+          <dt>全流程剧本</dt><dd>12,979 行主线与日常分支编排</dd>
+          <dt>媒体管线</dt><dd>930 张 AI 超分图 + 67 段 60fps 视频</dd>
+          <dt>源码基线</dt><dd><code>whitsats/chobits-ps2-port</code> @ <code>v1.0.0</code></dd>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section class="wrap section" id="log">
+    <div class="kicker">
+      <span class="no">06</span>
+      <h2>发布记录</h2>
+      <p>2026-11-28 建立独立移植源码基线 v1.0.0</p>
+    </div>
+    <dl class="log">
+      <dt>v1.0.0</dt>
+      <dd><b>独立移植基线首个公开版本</b>：完整收敛 ELF 反汇编脚本、1:2 像素比修正与 Real-ESRGAN 超分流程、MPEG-PS 512 字节块解交织与 RIFE 60fps 视频管线、SPU2 BGM/SE 离线合成、WebGAL 4.6.6 增量引擎补丁与小游戏覆盖层、Android Kotlin 原生离线外壳与原著漫画阅读器适配（基于纯源码导出基线发布）。</dd>
+    </dl>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <div>
+    <p><b>版权与免责声明。</b>本仓库严格参考 <code>whitsats/is-pure-port</code> 仅公开原创移植脚本、运行时补充代码、安卓外壳源码与技术分析文档；不含任何原盘 ISO、盘内提取图像音视频、汉化全文、第三方版权字体、漫画及可直接运行的 APK 安装包。请使用自己合法持有的正版原盘与授权素材进行本地构建。</p>
+    <p>所有界面截图均为开发者个人持有原盘在本地编译环境运行测试时采集，仅供技术说明与学习交流。</p>
+  </div>
+  <nav aria-label="关联项目">
+    <a href="https://github.com/whitsats/chobits-ps2-port">chobits-ps2-port 源码仓库</a>
+    <a href="https://github.com/whitsats/chobits-ps2-port/releases/latest">Release 下载与记录</a>
+    <a href="https://whitsats.github.io/chobits-ps2-zh/">PS2 原机简体中文汉化版</a>
+    <a href="https://whitsats.github.io/chobits-gba-zh/">GBA 同作简体中文汉化版</a>
+    <a href="https://whitsats.github.io/is-pure-port/">同类工程：I’s Pure 移植版</a>
+  </nav>
+</footer>
+</body>
+</html>

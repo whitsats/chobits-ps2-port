@@ -1,0 +1,91 @@
+.scene-inspector-toggle,
+.scene-inspector button {
+  color: #f5f6f7;
+  background: #161c22;
+  border: 1px solid #65727e;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.scene-inspector-toggle {
+  position: fixed;
+  z-index: 20;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+
+.scene-inspector {
+  box-sizing: border-box;
+  width: min(calc(100vw - 20px), 1120px);
+  height: min(calc(100dvh - 20px), 800px);
+  max-width: none;
+  max-height: none;
+  border: 1px solid #65727e;
+  border-radius: 12px;
+  padding: 0;
+  color: #f5f6f7;
+  background: #161c22;
+}
+
+.scene-inspector[open] {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.scene-inspector::backdrop {
+  background: rgb(0 0 0 / 74%);
+}
+
+.scene-inspector header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.scene-inspector h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.scene-inspector button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  touch-action: manipulation;
+}
+
+.scene-inspector button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.scene-inspector__viewport {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #080a0c;
+  touch-action: none;
+  user-select: none;
+}
+
+.scene-inspector__viewport.can-pan {
+  cursor: grab;
+}
+
+.scene-inspector__viewport.can-pan:active {
+  cursor: grabbing;
+}
+
+.scene-inspector__viewport canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}

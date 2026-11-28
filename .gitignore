@@ -1,0 +1,62 @@
+# 本地工作区、原盘与版权媒体资源：严格不入库
+/local/
+/data/
+.tmp/
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.log
+
+# 原盘镜像、归档与可执行构建产物
+/*.iso
+*.iso
+*.nrg
+*.afs
+*.elf
+*.pss
+*.tm2
+*.apk
+*.aab
+*.zip
+*.7z
+*.rar
+*.exe
+*.p2s
+*.ps2
+
+# 游戏译文（由 whitsats/chobits-ps2-zh 独立发布）及扫描/字体/媒体文件
+*.jsonl
+*.tsv
+*.ttf
+*.otf
+*.woff
+*.woff2
+*.mp4
+*.mkv
+*.mpg
+*.flac
+*.ogg
+*.wav
+*.mp3
+*.opus
+*.pdf
+
+# 编译生成的 WebGAL 游戏目录、编译运行束与版权派生图标
+/port/webgal/game/
+/port/webgal/assets/
+/port/webgal/icons/
+/tools/port/assets/
+
+# Android 打包中间产物、私有密钥与派生应用图标
+/port/android/.gradle/
+/port/android/build/
+/port/android/app/build/
+/port/android/app/src/main/assets/webgal/
+/port/android/app/src/main/res/mipmap-*/
+local.properties
+*.jks
+*.keystore
+*.pfx
+.env

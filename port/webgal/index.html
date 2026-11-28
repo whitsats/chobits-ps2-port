@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <link rel="icon" type="image/x-icon" href="./icons/favicon.ico" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <title>WebGAL</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: black;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent !important;
+      }
+
+      body {
+        position: fixed;
+        inset: 0;
+      }
+
+      * {
+        -webkit-tap-highlight-color: transparent !important;
+        -webkit-touch-callout: none !important;
+      }
+
+      .html-body__effect-background {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        filter: blur(36px) brightness(0.92) saturate(1.08);
+        transform: scale(1.1);
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-color: black;
+      }
+
+      .html-body__effect-background-overlay {
+        height: 100%;
+        width: 100%;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background-color: black;
+        opacity: 0;
+      }
+
+      #html-body__viewport-video {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      /* 落地页默认不绘制：等解析阶段读到 config.txt 再决定是否显示，
+         否则开启片头循环的工程会在 fetch 返回前闪一帧落地页。 */
+      .html-body__title-enter {
+        width: 2560px;
+        height: 1440px;
+        overflow: hidden;
+        position: absolute;
+        top: 0;
+        z-index: 14;
+        opacity: 1;
+        display: none;
+        transition: opacity 1.5s;
+      }
+
+      .title-enter__initial-background {
+        height: 100%;
+        width: 100%;
+        position: absolute;
+        background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+        top: 0;
+        opacity: 1;
+        transition: opacity 1s;
+      }
+
+      .title-enter__white-background {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        opacity: 0;
+        background: linear-gradient(
+          165deg,
+          rgba(255, 255, 255, 0.25) 0%,
+          rgba(255, 255, 255, 1) 50%,
+          rgba(255, 255, 255, 0.25) 100%
+        );
+        transition: opacity 1s;
+      }
+
+      .title-enter__container {
+        width: 100%;
+        position: absolute;
+        top: 0;
+        height: 100%;
+        opacity: 1;
+        font-size: 175%;
+        transition: opacity 1s;
+        z-index: 15;
+        font-family: '思源宋体', Georgia, serif;
+      }
+
+      .title-enter-container__center-text {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .title-enter-container__center-text > div {
+        letter-spacing: 0.25em;
+        padding: 2em 2em 2em 2em;
+        text-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        transition: text-shadow 1s;
+        font-size: 175%;
+        animation: title-enter-container__center-text--blink 4s infinite;
+      }
+
+      @keyframes title-enter-container__center-text--blink {
+        0% {
+          text-shadow: 0 0 15px rgba(0, 0, 0, 0.65);
+        }
+        50% {
+          text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+        100% {
+          text-shadow: 0 0 15px rgba(0, 0, 0, 0.65);
+        }
+      }
+
+      .title-enter-container__link-to-github {
+        position: absolute;
+        bottom: 1em;
+        color: #999;
+        font-size: 75%;
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        flex-flow: column;
+        align-items: center;
+      }
+
+      .title-enter-container__link-to-github > div {
+        padding: 0 0 0.25em 0;
+      }
+
+    </style>
+    <script>
+      // The optional Live2D module is not part of this static package. The
+      // engine can construct its manager before the bottom-of-body plugin
+      // loader runs, so publish its disabled promise before importing engine.
+      if (document.documentElement.dataset.live2d !== 'enabled') {
+        window.live2dPromise = Promise.resolve([false, false]);
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/chobits.entry.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-q94VGBax.css">
+    <style>
+      /* #root lives in a 2560x1440 scaled stage; mobile dock is portaled onto document.body at 1:1 px. */
+      html.is-mobile-device #root [class*="_main_12ncj_1"] {
+        max-width: calc(100% - 40px);
+      }
+
+      /* Fullscreen OpeningLoop & playVideo: render all 4:3 (1440x1080) videos inside the full-viewport
+         portal with realtime low-res Canvas ambient blur edges, crisp 4:3 foreground, smooth fade, and viewport UI. */
+      @keyframes chobitsVideoFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      #html-body__ending-video {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      #html-body__viewport-video > [class*="_openingLoop_main_"],
+      #html-body__ending-video > .chobits-viewport-video-wrap {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: #070a12;
+        pointer-events: auto;
+      }
+
+      .chobits-video-ambilight {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(28px) brightness(0.62) saturate(1.16);
+        transform: scale(1.14);
+        opacity: 0;
+        transition: opacity 0.2s ease-out;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .chobits-video-ambilight.is-ready {
+        opacity: 1;
+      }
+
+      #html-body__viewport-video video,
+      #playVideoElement {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        z-index: 2 !important;
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain !important;
+        background: transparent !important;
+        box-shadow: 0 0 56px 10px rgba(6, 10, 24, 0.56);
+        pointer-events: auto;
+      }
+
+      @media (min-aspect-ratio: 4/3) {
+        #html-body__viewport-video video,
+        #playVideoElement {
+          width: auto !important;
+          height: 100% !important;
+        }
+      }
+
+      @media (max-aspect-ratio: 4/3) {
+        #html-body__viewport-video video,
+        #playVideoElement {
+          width: 100% !important;
+          height: auto !important;
+        }
+      }
+
+      /* Pre-rendered 2400x1080 (20:9) OP/ED matching IS: cover up to 20:9, contain wider */
+      #html-body__viewport-video video.chobits-video--wide20,
+      #playVideoElement.chobits-video--wide20 {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        box-shadow: none !important;
+      }
+
+      @media (min-aspect-ratio: 20/9) {
+        #html-body__viewport-video video.chobits-video--wide20,
+        #playVideoElement.chobits-video--wide20 {
+          width: auto !important;
+          height: 100% !important;
+          object-fit: contain !important;
+        }
+      }
+
+      .chobits-opening-skip,
+      .chobits-opening-muted,
+      .chobits-video-skip,
+      .chobits-video-start,
+      .chobits-video-unmute {
+        position: absolute;
+        right: max(18px, calc(max(env(safe-area-inset-right, 0px), var(--android-toolbar-right, 0px)) + 14px));
+        bottom: max(16px, calc(max(env(safe-area-inset-bottom, 0px), var(--android-toolbar-bottom, 0px)) + 12px));
+        z-index: 20;
+        border: 2px solid rgba(255, 255, 255, 0.94);
+        border-radius: 999px;
+        padding: 0.48em 1.2em;
+        background: linear-gradient(180deg, rgba(242, 248, 255, 0.9), rgba(206, 228, 252, 0.86));
+        color: #1b2f5c;
+        font: 700 clamp(13px, 1.55vw, 18px) "资源圆体", "Microsoft YaHei", sans-serif;
+        letter-spacing: 0.06em;
+        box-shadow: 0 8px 22px rgba(16, 30, 68, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        pointer-events: auto;
+        cursor: pointer;
+        transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      }
+
+      .chobits-opening-muted,
+      .chobits-video-unmute {
+        left: max(18px, calc(max(env(safe-area-inset-left, 0px), var(--android-toolbar-left, 0px)) + 14px));
+        right: auto;
+        color: #8c2e5b;
+        background: linear-gradient(180deg, rgba(255, 245, 250, 0.92), rgba(248, 218, 234, 0.88));
+        border-color: rgba(255, 255, 255, 0.96);
+      }
+
+      .chobits-opening-skip:hover,
+      .chobits-opening-skip:focus-visible,
+      .chobits-opening-muted:hover,
+      .chobits-opening-muted:focus-visible,
+      .chobits-video-skip:hover,
+      .chobits-video-skip:focus-visible,
+      .chobits-video-start:hover,
+      .chobits-video-start:focus-visible,
+      .chobits-video-unmute:hover,
+      .chobits-video-unmute:focus-visible {
+        transform: translateY(-2px);
+        border-color: #e478a8;
+        background: linear-gradient(180deg, #ffffff, #ffeef6);
+        outline: none;
+      }
+
+      .chobits-video-start {
+        left: 50%;
+        top: 50%;
+        right: auto;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+      }
+
+      .chobits-video-start:hover,
+      .chobits-video-start:focus-visible {
+        transform: translate(-50%, -52%);
+      }
+
+      #html-body__ending-video:has(.chobits-video-start) .chobits-video-skip {
+        display: none;
+      }
+
+      #html-body__viewport-video [class*="_openingLoop_blocked_"] {
+        z-index: 15;
+        gap: clamp(10px, 2vh, 20px);
+      }
+
+      #html-body__viewport-video [class*="_openingLoop_blockedTitle_"] {
+        font-size: clamp(24px, 4vw, 44px);
+      }
+
+      #html-body__viewport-video [class*="_openingLoop_blockedHint_"] {
+        font-size: clamp(13px, 1.8vw, 20px);
+      }
+
+      #html-body__viewport-video [class*="_openingLoop_button_"] {
+        margin-top: 8px;
+        padding: 0.55em 1.6em;
+        font-size: clamp(15px, 2vw, 24px);
+      }
+
+      #html-body__ending-video .chobits-video-fadein,
+      #videoContainer .chobits-video-fadein {
+        animation: chobitsVideoFadeIn 0.2s ease-out forwards;
+      }
+
+      #html-body__ending-video .chobits-video-fadein.chobits-video-fadeout,
+      #videoContainer .chobits-video-fadein.chobits-video-fadeout {
+        opacity: 0 !important;
+        transition: opacity 0.18s ease-in !important;
+      }
+
+      html.chobits-video-active [class*="_main_12ncj_1"],
+      html.chobits-video-active #root [class*="_TextBox_Container_"],
+      #root:has(#videoContainer #playVideoElement) [class*="_main_12ncj_1"],
+      #root:has(#videoContainer #playVideoElement) [class*="_TextBox_Container_"] {
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+    </style>
+    <link rel="stylesheet" href="./scene-inspector.css">
+    <script type="module" src="./scene-inspector.js"></script>
+    <link rel="stylesheet" href="./room-hotspot.css">
+    <script type="module" src="./room-hotspot.js"></script>
+    <link rel="stylesheet" href="./touch-screen.css">
+    <script type="module" src="./touch-screen.js"></script>
+    <link rel="stylesheet" href="./slot-machine.css">
+    <script type="module" src="./slot-machine.js"></script>
+    <link rel="stylesheet" href="./map-screen.css">
+    <script type="module" src="./map-screen.js"></script>
+    <link rel="stylesheet" href="./ending-credits.css">
+    <script type="module" src="./ending-credits.js"></script>
+    <link rel="stylesheet" href="./stage-effects.css">
+    <script type="module" src="./stage-effects.js"></script>
+    <script type="module" src="./chobits-sfx.js"></script>
+    <link rel="stylesheet" href="./chobits-ui.css">
+    <script type="module" src="./chobits-ui.js"></script>
+  </head>
+  <body>
+    <!-- 背景模糊 -->
+    <div id="ebg" class="html-body__effect-background">
+      <div id="ebgOverlay" class="html-body__effect-background-overlay"></div>
+    </div>
+    <!-- 落地页 -->
+    <div class="html-body__title-enter">
+      <div class="title-enter__initial-background"></div>
+      <div class="title-enter__white-background"></div>
+      <div class="title-enter__container">
+        <div class="title-enter-container__center-text">
+          <div>PRESS THE SCREEN TO START</div>
+        </div>
+        <div class="title-enter-container__link-to-github">
+          <div>Powered by <a> WebGAL </a> Framework</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // 落地页在 CSS 里默认 display:none（不绘制），这里在解析阶段读出 config.txt：
+      // - 有 Opening_video：保持隐藏，把文件名交给 OpeningLoop，首帧直接起片头；
+      // - 没有：把落地页显示回来，其他工程的行为不变（只是比原来晚一次 fetch 的时间）。
+      // 这样“PRESS THE SCREEN TO START”和未套模板样式的标题菜单都不会在片头前闪。
+      (() => {
+        const landing = document.querySelector('.html-body__title-enter');
+        const showLanding = () => {
+          if (landing) landing.style.display = 'block';
+        };
+        fetch('./game/config.txt')
+          .then((response) => (response.ok ? response.text() : ''))
+          .then((text) => {
+            const matched = text.match(/^\s*Opening_video\s*:\s*([^\s;]+)/m);
+            if (!matched) {
+              showLanding();
+              return;
+            }
+            window.__WEBGAL_OPENING_VIDEO__ = matched[1];
+            window.__CHOBITS_OPENING_ACTIVE__ = true;
+            if (landing) {
+              landing.style.pointerEvents = 'none';
+              landing.style.display = 'none';
+            }
+          })
+          .catch(showLanding);
+      })();
+    </script>
+    <!-- 紧急回避页挂载点 -->
+    <div id="html-body__panic-overlay"></div>
+    <div id="html-body__viewport-video">
+      <div id="html-body__ending-video"></div>
+    </div>
+    <!-- 应用挂载点 -->
+    <div id="root"></div>
+    <script>
+      (() => {
+        const userAgent = navigator.userAgent || '';
+        const platform = navigator.userAgentData?.platform || navigator.platform || '';
+        const maxTouchPoints = navigator.maxTouchPoints || 0;
+        const isIOSPhone = /iPhone|iPod/i.test(userAgent);
+        const isIPad = /iPad/i.test(userAgent) || (/Mac/i.test(platform) && maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(userAgent);
+        const isMobile = isIOSPhone || isAndroid || (maxTouchPoints > 0 && /Mobile/i.test(userAgent)) || !!window.AndroidBridge;
+
+        window.__WEBGAL_DEVICE_INFO__ = {
+          isIOS: isIOSPhone || isIPad,
+          isIOSPhone,
+          isIPad,
+          isAndroid,
+          isMobile,
+        };
+
+        if (isMobile) {
+          document.documentElement.classList.add('is-mobile-device');
+        }
+      })();
+    </script>
+    <script>
+      (() => {
+        const bridge = window.AndroidBridge;
+        if (!bridge) return;
+
+        window.webgalUpdateToolbarInsets = () => {
+          const insets = bridge.getToolbarInsets?.().split(',').map(Number);
+          if (insets?.length !== 3 || !insets.every(Number.isFinite)) return;
+          ['left', 'right', 'bottom'].forEach((edge, i) => {
+            document.documentElement.style.setProperty('--android-toolbar-' + edge, insets[i] + 'px');
+          });
+        };
+        window.webgalUpdateToolbarInsets();
+
+        let foreground = bridge.isAppInForeground?.() ?? true;
+        const pausedMedia = new Map();
+        const isBackground = () => !foreground || document.hidden;
+        const pauseMedia = (media) => {
+          if (media.paused || media.ended) return;
+          pausedMedia.set(media, media.getAttribute('src') || media.currentSrc || '');
+          media.pause();
+        };
+        const syncMedia = () => {
+          if (isBackground()) {
+            document.querySelectorAll('audio, video').forEach(pauseMedia);
+            return;
+          }
+          for (const [media, src] of Array.from(pausedMedia.entries())) {
+            pausedMedia.delete(media);
+            if (!media.isConnected) continue;
+            const cur = media.getAttribute('src') || media.currentSrc || '';
+            if (src && cur !== src) continue;
+            media.play?.().catch?.(() => {});
+          }
+        };
+        document.addEventListener('visibilitychange', syncMedia);
+        document.addEventListener('play', (event) => {
+          if (isBackground() && event.target instanceof HTMLMediaElement) {
+            pauseMedia(event.target);
+          }
+        }, true);
+        window.webgalSetAppForeground = (next) => {
+          foreground = Boolean(next);
+          syncMedia();
+        };
+      })();
+    </script>
+    <!-- 在窗口大小改变时进行强制缩放 -->
+    <script>
+      (() => {
+        const root = document.querySelector('#root');
+        const titleEnter = document.querySelector('.html-body__title-enter');
+        const viewportVideo = document.querySelector('#html-body__viewport-video');
+
+        const resize = () => {
+          const width = window.innerWidth;
+          const height = Math.max(window.innerHeight, 1);
+          const fit = Math.min(width / 2560, height / 1440);
+          const stageLayout = {
+            position: 'absolute',
+            width: '2560px',
+            height: '1440px',
+            left: `${width / 2}px`,
+            top: `${height / 2}px`,
+            transformOrigin: 'center',
+            transform: `translate(-50%, -50%) scale(${fit})`,
+          };
+          Object.assign(root.style, stageLayout);
+          Object.assign(titleEnter.style, stageLayout);
+          Object.assign(viewportVideo.style, {
+            position: '', width: '', height: '', left: '', top: '',
+            transformOrigin: '', transform: '',
+          });
+        };
+        resize();
+        window.addEventListener('load', resize);
+        window.addEventListener('resize', resize);
+        // 监听键盘 F11 键按下事件，全屏时触发页面调整
+        document.onkeydown = (e) => {
+          if (e && e.key === 'F11') {
+            setTimeout(resize, 100);
+          }
+        };
+      })();
+    </script>
+    <!-- 注册 Service Worker -->
+    <script>
+      (() => {
+        const isIOS = window.__WEBGAL_DEVICE_INFO__?.isIOS ?? false;
+        const localHostnames = ['localhost', '127.0.0.1', '::1'];
+        const isLocalPreview = localHostnames.includes(window.location.hostname) || window.location.protocol === 'file:';
+        const isElectron = Boolean(window.electronFuncs) || /Electron/i.test(navigator.userAgent || '');
+        const isAndroidApp = Boolean(window.AndroidBridge);
+        const shouldBypassServiceWorker = isIOS || isLocalPreview || isElectron || isAndroidApp;
+        const webgalServiceWorkerUrl = new URL('./webgal-serviceworker.js', window.location.href).href;
+        const bypassReloadKey = 'webgal-sw-bypass-reloaded';
+        const isWebGALRegistration = (registration) => {
+          const workers = [registration.active, registration.installing, registration.waiting];
+          return workers.some((worker) => worker?.scriptURL === webgalServiceWorkerUrl);
+        };
+        const markBypassReload = () => {
+          try {
+            if (sessionStorage.getItem(bypassReloadKey) === 'true') {
+              return false;
+            }
+            sessionStorage.setItem(bypassReloadKey, 'true');
+            return true;
+          } catch {
+            return false;
+          }
+        };
+        const clearBypassReloadMark = () => {
+          try {
+            sessionStorage.removeItem(bypassReloadKey);
+          } catch {}
+        };
+        const clearWebGALServiceWorker = async () => {
+          try {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            const webgalRegistrations = registrations.filter(isWebGALRegistration);
+            const hasWebGALController = navigator.serviceWorker.controller?.scriptURL === webgalServiceWorkerUrl;
+            await Promise.all(webgalRegistrations.map((registration) => registration.unregister()));
+            if ('caches' in window) {
+              const cacheKeys = await caches.keys();
+              await Promise.all(cacheKeys.filter((key) => key.startsWith('webgal-')).map((key) => caches.delete(key)));
+            }
+            if ((webgalRegistrations.length > 0 || hasWebGALController) && navigator.serviceWorker.controller && markBypassReload()) {
+              window.location.reload();
+            }
+          } catch (error) {
+            console.warn('Failed to clear WebGAL Service Worker cache', error);
+          }
+        };
+        if (!('serviceWorker' in navigator)) {
+          return;
+        }
+        if (shouldBypassServiceWorker) {
+          clearWebGALServiceWorker();
+          return;
+        }
+        if (!window.isSecureContext) {
+          return;
+        }
+        clearBypassReloadMark();
+        navigator.serviceWorker
+          .register('./webgal-serviceworker.js')
+          .then((reg) => {
+            console.log('Registration succeeded. Scope is ' + reg.scope);
+          })
+          .catch((error) => {
+            console.log('Registration failed with ' + error);
+          });
+      })();
+    </script>
+    <!-- 首屏加载 -->
+    <script>
+      (() => {
+        const isIOS = window.__WEBGAL_DEVICE_INFO__?.isIOS ?? false;
+        const enterConfig = isIOS
+          ? { skipAnimation: true, hideDelay: 0 }
+          : { skipAnimation: false, hideDelay: 2000 };
+        let enterPromiseResolve;
+        const enterPromise = new Promise((res) => {
+          enterPromiseResolve = res;
+        });
+        const renderPromise = new Promise((res) => {
+          // Engine game-config initialization can run again after the title
+          // screen starts a game. Promise resolution is idempotent, so keep
+          // this resolver available for subsequent initialization calls.
+          window.renderPromiseResolve = () => {
+            res();
+          };
+        });
+        // 将播放bgm的事件发送出去
+        Promise.all([enterPromise, renderPromise]).then(() => {
+          const event = new MouseEvent('click', {
+            view: window,
+            bubbles: true,
+            cancelable: true,
+          });
+          const target = document.querySelector('.title__enter-game-target');
+          if (target) {
+            target.dispatchEvent(event);
+          }
+        });
+        /** 点击屏幕，进入引擎主界面 */
+        const enter = () => {
+          const titleEnter = document.querySelector('.html-body__title-enter');
+          if (enterConfig.skipAnimation) {
+            if (titleEnter) {
+              titleEnter.style.pointerEvents = 'none';
+              titleEnter.style.transition = 'none';
+              titleEnter.style.opacity = '0';
+              titleEnter.style.display = 'none';
+            }
+            enterPromiseResolve();
+            return;
+          }
+          const initialBackground = document.querySelector('.title-enter__initial-background');
+          if (initialBackground) {
+            initialBackground.style.opacity = '0';
+          }
+          const container = document.querySelector('.title-enter__container');
+          if (container) {
+            container.style.opacity = '0';
+          }
+          const whiteBackground = document.querySelector('.title-enter__white-background');
+          setTimeout(() => {
+            if (whiteBackground) {
+              whiteBackground.style.opacity = '1';
+            }
+          }, 50); // 在50ms后开始显示白色渐变
+          setTimeout(() => {
+            if (titleEnter) titleEnter.style.opacity = '0';
+          }, 500); // 500ms后开始降低落地页透明度
+          if (!isIOS && titleEnter) {
+            titleEnter.style.pointerEvents = 'none'; // 落地页不再响应点击
+            titleEnter.style.background = 'linear-gradient( #a1c4fd 0%, #c2e9fb 100%)'; // 改变标题渐变效果
+          }
+          setTimeout(() => {
+            if (titleEnter) {
+              titleEnter.style.display = 'none';
+            }
+          }, enterConfig.hideDelay); // 将落地页设置为不显示
+          enterPromiseResolve();
+        };
+        const titleEnter = document.querySelector('.html-body__title-enter');
+        if (titleEnter) {
+          titleEnter.onclick = enter;
+        }
+        const linkToGithub = document.querySelector('.title-enter-container__link-to-github');
+        const aTag = linkToGithub?.querySelector('a');
+        if (aTag) {
+          aTag.href = 'https://github.com/OpenWebGAL/WebGAL';
+          aTag.onclick = (event) => event.stopPropagation();
+        }
+      })();
+    </script>
+    <!-- 加载IIFE插件 -->
+    <script>
+      (() => {
+        // A static WebGAL package only needs these scripts when it uses Live2D models.
+        if (document.documentElement.dataset.live2d !== 'enabled') {
+          window.live2dPromise = Promise.resolve([false, false]);
+          return;
+        }
+
+        const loadScript = (url, type) => {
+          return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = url;
+            if (type) script.type = type;
+            script.onload = () => resolve(`Loaded: ${url}`);
+            script.onerror = () => reject(new Error(`Failed to load: ${url}`));
+            document.head.appendChild(script);
+          });
+        };
+        const loadIifePlugin = async (pluginPath) => {
+          try {
+            const info = await loadScript(pluginPath);
+            console.log(info);
+            return true;
+          } catch (error) {
+            console.warn(error);
+            return false;
+          }
+        };
+        // 尝试加载 Live2D SDK，
+        // 只有在用户自行取得 Live2D 许可并放到下面的目录时，这里才可能加载成功。
+        // 本项目 **没有** 引入 Live2D SDK
+        // Attempt to load the Live2D SDK.
+        // This will only succeed if the user has obtained a Live2D license and placed it in the directory below.
+        // This project **does not** include the Live2D SDK.
+        // Live2D SDK の読み込みを試みます。
+        // ユーザーが Live2D ライセンスを取得し、以下のディレクトリに配置した場合のみ、読み込みが成功します。
+        // このプロジェクトには Live2D SDK は**含まれていません**
+        const live2d2Promise = loadIifePlugin('lib/live2d.min.js');
+        const live2d4Promise = loadIifePlugin('lib/live2dcubismcore.min.js');
+        window.live2dPromise = Promise.all([live2d2Promise, live2d4Promise]);
+      })();
+    </script>
+    <!-- main文件 -->
+  </body>
+</html>
