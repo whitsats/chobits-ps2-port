@@ -2,7 +2,7 @@
 
 将 PlayStation 2 日版《ちょびっツ ～ちぃだけのヒト～》（`SLPM-65255`）的场景剧本、日程养成状态机、4× 超分画面、60fps 影片、SPU2 音频与小游戏系统移植到 WebGAL 4.6.6 与 Android 离线外壳。本仓库对标 [whitsats/is-pure-port](https://github.com/whitsats/is-pure-port)，只提供反汇编解码、音画重构与编译脚本、引擎补丁、安卓原生外壳源码、离线测试与技术文档。
 
-[项目图文主页](https://whitsats.github.io/chobits-ps2-port/) · [最新源码发布](https://github.com/whitsats/chobits-ps2-port/releases/latest) · [PS2 原机简体中文汉化](https://github.com/whitsats/chobits-ps2-zh)（[图文页](https://whitsats.github.io/chobits-ps2-zh/)） · [同类移植 I’s Pure](https://whitsats.github.io/is-pure-port/)
+[项目图文主页](https://whitsats.github.io/chobits-ps2-port/) · [最新源码发布](https://github.com/whitsats/chobits-ps2-port/releases/latest) · [PS2 原机简体中文汉化](https://github.com/whitsats/chobits-ps2-zh)（[图文页](https://whitsats.github.io/chobits-ps2-zh/)） · [GBA 同作汉化](https://github.com/whitsats/chobits-gba-zh)（[图文页](https://whitsats.github.io/chobits-gba-zh/)） · [同类移植 I’s Pure](https://whitsats.github.io/is-pure-port/)
 
 > 本仓库**不提供**日版原盘 ISO、从盘内提取的媒体素材、简体中文译文全文（请从 `whitsats/chobits-ps2-zh` 获取）、个人漫画页图、第三方字体及编译后的 WebGAL 运行束或 APK。完整构建需自备合法持有的日版原盘与授权素材；仓库内的纯算法单元测试可在无任何原盘和媒体的情况下直接运行。
 
